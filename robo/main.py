@@ -33,8 +33,8 @@ def mostrar_configuracao() -> None:
 
 
 def executar_lote() -> int:
-    processar_lotes(REPO_RAIZ, config.LIMITE_ALCADA, config.LIMITE_MARKETING, LOG)
-    return 0
+    _, houve_falha = processar_lotes(REPO_RAIZ, config.LIMITE_ALCADA, config.LIMITE_MARKETING, LOG)
+    return 1 if houve_falha else 0
 
 
 def executar_catalogo() -> int:
@@ -60,52 +60,56 @@ def executar_faturas() -> int:
 def executar_erp() -> int:
     from modules.erp import lancar_faturas
 
-    lancar_faturas(
+    resultados = lancar_faturas(
         REPO_RAIZ, config.BASE_URL, config.ERP_TOKEN, config.TIMEOUT_SEGUNDOS,
         config.MAX_RETRIES, ESTADO, LOG,
     )
-    return 0
+    return 1 if any(item["status"] == "FALHA" for item in resultados) else 0
 
 
 def executar_portal() -> int:
     from modules.portal import executar_portal
 
-    executar_portal(
+    _, _, houve_falha = executar_portal(
         config.BASE_URL, config.PORTAL_USUARIO, config.PORTAL_SENHA, config.RA,
         config.LIMITE_ALCADA, REPO_RAIZ, ESTADO, LOG,
     )
-    return 0
+    return 1 if houve_falha else 0
 
 
 def executar_email() -> int:
     from modules.email import enviar_email
 
-    enviar_email(
+    enviado = enviar_email(
         REPO_RAIZ, config.EMAIL_REMETENTE, config.EMAIL_DESTINATARIO,
         config.SMTP_HOST, config.SMTP_PORTA, config.SMTP_USA_TLS,
         config.SMTP_USUARIO, config.SMTP_SENHA, LOG,
     )
-    return 0
+    return 0 if enviado else 1
 
 
 def executar_desktop() -> int:
     from modules.desktop import lancar_desktop
 
-    quantidade = lancar_desktop(REPO_RAIZ, LOG)
-    print(f"{quantidade} registros lancados no ERP desktop")
-    return 0
+    quantidade, falhas = lancar_desktop(REPO_RAIZ, ESTADO, LOG)
+    print(f"{quantidade} registros lancados no ERP desktop; {falhas} falhas")
+    return 1 if falhas else 0
 
 
 def executar_tudo() -> int:
+    houve_falha = False
     for funcao in (executar_lote, executar_catalogo, executar_faturas, executar_erp, executar_portal, executar_email):
         try:
-            funcao()
+            codigo = funcao()
+            if codigo != 0:
+                houve_falha = True
         except KeyboardInterrupt:
             LOG.warning("Execucao interrompida pelo usuario")
             return 130
         except Exception as exc:
             LOG.exception("Falha no fluxo %s: %s", funcao.__name__, exc)
-    return 0
+            houve_falha = True
+    return 1 if houve_falha else 0
 
 
 def menu() -> int:

@@ -2,6 +2,7 @@ import asyncio
 import re
 from datetime import datetime
 from pathlib import Path
+from time import perf_counter
 
 import aiohttp
 import pandas as pd
@@ -67,10 +68,11 @@ def gerar_relatorio(
     limite_alcada: float,
     logger,
 ) -> tuple[list[dict], list[dict], list[dict]]:
-    inicio = asyncio.get_running_loop().time() if False else None
+    inicio = perf_counter()
     cotacoes_moeda = asyncio.run(cotacoes(base_url, timeout))
+    duracao_cotacoes = perf_counter() - inicio
     cotacoes_moeda["BRL"] = 1.0
-    logger.info("Cotacoes USD/EUR obtidas em paralelo")
+    logger.info("Cotacoes USD/EUR obtidas em paralelo em %.2f segundos", duracao_cotacoes)
 
     cadastro = pd.read_excel(raiz / "dados" / "fornecedores.xlsx")
     mapa = {}

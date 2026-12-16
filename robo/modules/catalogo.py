@@ -26,13 +26,15 @@ def raspar_catalogo(base_url: str, ra: str, timeout: float, logger) -> list[dict
     produtos: list[dict[str, str]] = []
     while url:
         if not parser.can_fetch(usuario, url):
-            logger.warning("Acesso bloqueado pelo robots.txt: %s", url)
-            break
+            mensagem = f"Acesso bloqueado pelo robots.txt: {url}"
+            logger.error(mensagem)
+            raise PermissionError(mensagem)
         try:
             resposta = requests.get(url, headers=headers, timeout=timeout)
             if resposta.status_code != 200:
-                logger.error("Catalogo retornou HTTP %s em %s", resposta.status_code, url)
-                break
+                mensagem = f"Catalogo retornou HTTP {resposta.status_code} em {url}"
+                logger.error(mensagem)
+                raise requests.HTTPError(mensagem)
             sopa = BeautifulSoup(resposta.text, "html.parser")
             for card in sopa.select("article.produto-card"):
                 sku = re.sub(r"\s+", " ", card.select_one(".sku").get_text(" ", strip=True))
@@ -50,7 +52,7 @@ def raspar_catalogo(base_url: str, ra: str, timeout: float, logger) -> list[dict
             url = urljoin(url, proxima["href"]) if proxima else ""
         except requests.RequestException as exc:
             logger.error("Falha ao raspar catalogo: %s", exc)
-            break
+            raise
         if crawl_delay and url:
             time.sleep(crawl_delay)
 

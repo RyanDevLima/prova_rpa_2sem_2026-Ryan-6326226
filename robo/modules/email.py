@@ -39,9 +39,11 @@ def enviar_email(
     anomalias = 0
     import pandas as pd
     relatorio = saida / "relatorio_faturas.xlsx"
-    if relatorio.exists():
-        pendentes = len(pd.read_excel(relatorio, sheet_name="pendencias"))
-        anomalias = len(pd.read_excel(relatorio, sheet_name="anomalias"))
+    if not relatorio.exists():
+        logger.error("Relatorio de faturas ausente; e-mail nao enviado")
+        return False
+    pendentes = len(pd.read_excel(relatorio, sheet_name="pendencias"))
+    anomalias = len(pd.read_excel(relatorio, sheet_name="anomalias"))
 
     mensagem = EmailMessage()
     mensagem["From"] = remetente
@@ -57,13 +59,12 @@ def enviar_email(
         f"Aprovacoes no portal: {portal}\n"
         f"Produtos no catalogo: {catalogo.get('total', 0)}\n"
     )
-    if relatorio.exists():
-        mensagem.add_attachment(
-            relatorio.read_bytes(),
-            maintype="application",
-            subtype="vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-            filename="relatorio_faturas.xlsx",
-        )
+    mensagem.add_attachment(
+        relatorio.read_bytes(),
+        maintype="application",
+        subtype="vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        filename="relatorio_faturas.xlsx",
+    )
 
     try:
         with smtplib.SMTP(host, porta, timeout=30) as smtp:
@@ -72,7 +73,7 @@ def enviar_email(
             if usuario:
                 smtp.login(usuario, senha)
             smtp.send_message(mensagem)
-        logger.info("Resumo enviado para %s", destinatario)
+        logger.info("Resumo da execucao enviado")
         return True
     except Exception as exc:
         logger.error("Falha ao enviar e-mail: %s", exc)

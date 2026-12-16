@@ -30,7 +30,7 @@ def executar_portal(
     raiz,
     estado,
     logger,
-) -> tuple[list[dict], list[dict]]:
+) -> tuple[list[dict], list[dict], bool]:
     options = webdriver.ChromeOptions()
     options.add_argument("--headless=new")
     options.add_argument("--disable-gpu")
@@ -39,6 +39,7 @@ def executar_portal(
     wait = WebDriverWait(driver, 15)
     pendencias: list[dict] = []
     aprovacoes: list[dict] = []
+    houve_falha = False
     try:
         driver.get(f"{base_url}/portal/login.html")
         wait.until(EC.presence_of_element_located((By.CSS_SELECTOR, "#usuario")))
@@ -123,6 +124,7 @@ def executar_portal(
                 logger.info("Fatura %s aprovada", numero)
             except Exception as exc:
                 logger.error("Falha ao aprovar fatura %s: %s", numero, exc)
+                houve_falha = True
                 aprovacoes.append({"numero": numero, "centro_custo": "", "status": "AGUARDANDO_HUMANO", "protocolo": ""})
                 try:
                     driver.switch_to.default_content()
@@ -136,4 +138,4 @@ def executar_portal(
         writer = csv.DictWriter(arquivo, fieldnames=["numero", "centro_custo", "status", "protocolo"])
         writer.writeheader()
         writer.writerows(aprovacoes)
-    return pendencias, aprovacoes
+    return pendencias, aprovacoes, houve_falha

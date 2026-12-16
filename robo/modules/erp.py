@@ -19,8 +19,9 @@ def lancar_faturas(
 
     arquivo = raiz / "robo" / "saida" / "relatorio_faturas.xlsx"
     if not arquivo.exists():
-        logger.error("Relatorio de faturas nao encontrado")
-        return []
+        mensagem = "Relatorio de faturas nao encontrado"
+        logger.error(mensagem)
+        raise FileNotFoundError(mensagem)
     faturas = pd.read_excel(arquivo, sheet_name="faturas").to_dict("records")
     filas: queue.Queue = queue.Queue()
     resultados: dict[str, dict] = {}

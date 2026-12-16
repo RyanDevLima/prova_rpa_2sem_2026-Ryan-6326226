@@ -17,9 +17,12 @@ main.py
 ```
 
 O fluxo `tudo` executa lote, catálogo, faturas, ERP por API, portal e e-mail nessa
-ordem. O módulo desktop é separado e só usa PyAutoGUI.
+ordem. O módulo desktop é separado e usa PyAutoGUI para operar o ERP; seus
+lançamentos concluídos também são persistidos no estado para evitar duplicidade.
 
 ## Instalação
+
+Requer Python 3.10 ou superior.
 
 ```bash
 cd robo
@@ -53,6 +56,8 @@ python main.py tudo --limpar-estado
 
 Antes da execução final, execute `python sistema/servidor.py --reset` e mantenha
 o servidor ativo. O ERP desktop deve estar aberto antes do comando `desktop`.
+Os comandos retornam código diferente de zero quando uma etapa falha; `tudo`
+registra a falha e segue para as etapas seguintes antes de retornar o resultado.
 
 ## Testes
 

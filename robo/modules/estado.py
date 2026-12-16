@@ -12,8 +12,8 @@ class Estado:
         if caminho.exists():
             try:
                 self.dados = json.loads(caminho.read_text(encoding="utf-8"))
-            except (json.JSONDecodeError, OSError):
-                self.dados = {}
+            except (json.JSONDecodeError, OSError) as exc:
+                raise RuntimeError(f"Falha ao carregar o estado: {caminho}") from exc
 
     def limpar(self) -> None:
         with self._lock:

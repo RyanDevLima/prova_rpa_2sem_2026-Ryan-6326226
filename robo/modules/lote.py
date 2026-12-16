@@ -81,7 +81,7 @@ def processar_lotes(
     limite_alcada: float,
     limite_marketing: float,
     logger,
-) -> list[dict[str, str]]:
+) -> tuple[list[dict[str, str]], bool]:
     lotes = sorted((raiz / "dados" / "lotes").glob("lote_*.csv"))
     cadastro = pd.read_excel(raiz / "dados" / "fornecedores.xlsx")
     mapa: dict[str, str] = {}
@@ -90,8 +90,12 @@ def processar_lotes(
         mapa[documento] = str(linha["categoria"])
 
     resultado: list[dict[str, str]] = []
+    houve_falha = False
     saida = raiz / "robo" / "saida"
     saida.mkdir(parents=True, exist_ok=True)
+    if not lotes:
+        logger.error("Nenhum arquivo de lote foi encontrado")
+        houve_falha = True
     for caminho in lotes:
         interrompido = False
         try:
@@ -145,8 +149,9 @@ def processar_lotes(
                         "status": status,
                     })
                     logger.info("Lote %s: registro %s processado com status %s", caminho.stem, id_pagamento, status)
-        except (OSError, csv.Error, pd.errors.ParserError) as exc:
+        except (OSError, UnicodeError, csv.Error, pd.errors.ParserError) as exc:
             logger.error("Falha ao abrir ou ler lote %s: %s", caminho.name, exc)
+            houve_falha = True
         finally:
             logger.info("Fim da tentativa de processamento do lote %s", caminho.name)
 
@@ -156,4 +161,4 @@ def processar_lotes(
         writer = csv.DictWriter(arquivo, fieldnames=campos)
         writer.writeheader()
         writer.writerows(resultado)
-    return resultado
+    return resultado, houve_falha
