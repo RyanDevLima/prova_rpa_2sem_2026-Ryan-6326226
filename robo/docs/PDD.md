@@ -43,3 +43,28 @@ Como recomendação de controle, vale separar quem lança de quem aprova (ou man
 
 Se o robô parar no meio do caminho ou se o estado salvo não corresponder ao que está no sistema, ele não deve sair repetindo tudo às cegas. O ideal é checar o que já consta no sistema, comparar com o que ficou salvo, marcar a divergência para conferência, deixar o caso duvidoso em espera humana e retomar apenas o que puder seguir com segurança.
 
+## Matriz de viabilidade
+
+| Etapa | Dados/regras claras | Volume | Repetição | Estabilidade | Decisão |
+|---|---|---|---|---|---|
+| Normalizar lotes | Alta; formatos conhecidos e CNPJ calculável | Pequeno | Alta | Arquivos locais | Automatizar |
+| ERP desktop | Campos e janela definidos | Médio | Alta | Simulada, sujeito à interface | Automatizar com supervisão |
+| Portal | Paginação e formulários definidos | Pequeno/médio | Alta | Alta no ambiente de teste | Automatizar aprovações dentro da alçada |
+| Catálogo | HTML estruturado | Pequeno | Alta | Alta | Automatizar |
+| PDFs | Três leiautes, regex e cadastro | Pequeno/médio | Alta | Legibilidade pode falhar | Automatizar com pendências humanas |
+| ERP API | Contratos HTTP e códigos claros | Médio | Alta | Instável por 503 | Automatizar com fila e retry |
+| E-mail | Modelo SMTP conhecido | Baixo | Média | Alta no ambiente de teste | Automatizar |
+
+## Estado e retomada
+
+`robo/estado/estado.json` registra ERP e portal item a item. `tudo --limpar-estado`
+remove esse arquivo. Uma nova execução não reenvia itens concluídos pelo estado.
+No ERP, estado existente gera `JA_LANCADO` sem novo POST. No portal, mantém o
+resultado, centro de custo e protocolo já gravados na saída.
+
+Se o estado informar concluído, mas o sistema não tiver o registro, ocorre uma
+divergência. O robô não confirma o sistema nem altera o estado automaticamente:
+registra a situação no log e recomenda reconciliar o ERP ou o portal antes de
+continuar. Se o sistema tiver o registro, mas o estado não tiver, o ERP API pode
+responder `409` e a aprovação usa o estado já registrado pela própria execução.
+

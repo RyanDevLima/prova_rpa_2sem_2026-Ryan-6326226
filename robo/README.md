@@ -1,42 +1,88 @@
-Entrega do Projeto — ContaFacil BPO
-
-Nome: Ryan Tavares de Lima
-
-RA: 6326226
-
-Endereço do fork: https://github.com/RyanDevLima/prova_rpa_2sem_2026-Ryan-6326226.git
-
-Hash do commit final: [Hash do commit final no seu fork]
-
 ContaFacil BPO — Robô
 
-Instruções
+## Arquitetura
 
-Entre na pasta robo/, crie e ative o ambiente virtual .venv, instale as dependências (pip install -r requirements.txt) e crie o .env a partir do .env.example.
+```text
+main.py
+  -> config/configuracao.py
+  -> modules/lote.py
+  -> modules/catalogo.py
+  -> modules/faturas.py
+  -> modules/erp.py
+  -> modules/portal.py
+  -> modules/desktop.py
+  -> modules/email.py
+     estado/estado.json
+     saida/ + logs/
+```
 
-Arquitetura
+O fluxo `tudo` executa lote, catálogo, faturas, ERP por API, portal e e-mail nessa
+ordem. O módulo desktop é separado e só usa PyAutoGUI.
 
-Por enquanto o projeto tem a base inicial em robo/configuracao.py (carrega e converte variáveis de ambiente) e robo/main.py (entrada pela linha de comando). As demais etapas do processo ainda não estão prontas.
+## Instalação
 
-Configuração
+```bash
+cd robo
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install -r requirements.txt
+cp .env.example .env
+```
 
-Os valores vêm do ambiente ou do arquivo .env dentro de robo/ (ex.: BOT_NAME, MAX_RETRIES, TIMEOUT_SEGUNDOS, MODO_PRODUCAO, LIMITE_ALCADA, LIMITE_MARKETING e ERP_TOKEN). Segredos reais não devem ficar no código nem no .env.example.
+## Configuração
 
-Comandos
+Crie `robo/.env`. Todas as credenciais, URLs, limites e e-mail são lidos por
+variáveis de ambiente. O `.env` não é versionado. Execute `python main.py config`
+para conferir tipos e valores mascarados.
 
-Com o .venv ativo dentro de robo/:
+## Comandos
 
+```bash
+python main.py
 python main.py config
+python main.py lote
+python main.py desktop
+python main.py catalogo
+python main.py faturas
+python main.py erp
+python main.py portal
+python main.py email
+python main.py tudo
+python main.py tudo --limpar-estado
+```
 
+Antes da execução final, execute `python sistema/servidor.py --reset` e mantenha
+o servidor ativo. O ERP desktop deve estar aberto antes do comando `desktop`.
 
-Decisões técnicas
+## Testes
 
-Usei python-dotenv e Path para ler o .env sem depender da pasta atual, converti os tipos das variáveis e mascarei valores sensíveis (como ERP_TOKEN) na exibição.
+```bash
+cd robo
+python -m pytest -q
+```
 
-Limitações
+Os testes cobrem CNPJ, normalização, datas e decisões dos lotes sem depender dos
+sistemas-alvo.
 
-O robô faz apenas a leitura e exibição da configuração; o restante do fluxo financeiro ainda não está implementado.
+## Decisões e limitações
 
-Checar se ERP_TOKEN não está vazio só mostra que há algo preenchido, não garante que o token seja válido no sistema.
+1. Usei módulos separados por responsabilidade em vez de um único script monolítico.
+   O monolito foi descartado por dificultar testes e manter limites, logs e
+   integrações isolados.
+2. Mantive `estado.json` como progresso local em vez de consultar o ERP antes de
+   cada item. Isso permite retomada rápida; a alternativa seria depender sempre da
+   rede, tornando uma queda mais lenta e não eliminando totalmente divergências.
+3. Usei `queue.Queue` com dois workers no ERP em vez de envios sequenciais.
+   Sequencial seria mais simples, mas não demonstraria concorrência segura e
+   poderia atrasar lotes maiores.
+4. Usei Selenium em modo headless para o portal e PyAutoGUI somente no ERP desktop.
+   Chamadas HTTP diretas ao portal foram descartadas para preservar a exigência de
+   operação real da interface e o comprovante em nova aba.
 
-Parte da documentação e outras configurações ainda estão em andamento.
+Limitações conhecidas:
+- O estado local pode divergir do ERP se alguém apagar ou lançar registros fora
+  do robô. A correção seria reconciliar por consulta individual e marcar
+  divergências para revisão humana.
+- A detecção automática do ERP desktop depende do título da janela. Em ambientes
+  sem suporte gráfico ela pode falhar; uma solução futura seria uma integração
+  desktop assistida com imagem e fallback controlado.
