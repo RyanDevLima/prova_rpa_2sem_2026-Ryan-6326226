@@ -1,4 +1,5 @@
 import json
+import threading
 from pathlib import Path
 from typing import Any
 
@@ -7,6 +8,7 @@ class Estado:
     def __init__(self, caminho: Path) -> None:
         self.caminho = caminho
         self.dados: dict[str, Any] = {}
+        self._lock = threading.RLock()
         if caminho.exists():
             try:
                 self.dados = json.loads(caminho.read_text(encoding="utf-8"))
@@ -14,22 +16,27 @@ class Estado:
                 self.dados = {}
 
     def limpar(self) -> None:
-        self.dados = {}
-        self._salvar()
+        with self._lock:
+            self.dados = {}
+            self._salvar()
 
     def ja_concluido(self, etapa: str, chave: str) -> bool:
-        itens = self.dados.setdefault(etapa, {})
-        return chave in itens
+        with self._lock:
+            itens = self.dados.setdefault(etapa, {})
+            return chave in itens
 
     def concluir(self, etapa: str, chave: str, valor: Any) -> None:
-        self.dados.setdefault(etapa, {})[chave] = valor
-        self._salvar()
+        with self._lock:
+            self.dados.setdefault(etapa, {})[chave] = valor
+            self._salvar()
 
     def obter(self, etapa: str, chave: str) -> Any:
-        return self.dados.get(etapa, {}).get(chave)
+        with self._lock:
+            return self.dados.get(etapa, {}).get(chave)
 
     def _salvar(self) -> None:
-        self.caminho.parent.mkdir(parents=True, exist_ok=True)
-        tmp = self.caminho.with_suffix(".tmp")
-        tmp.write_text(json.dumps(self.dados, ensure_ascii=False, indent=2), encoding="utf-8")
-        tmp.replace(self.caminho)
+        with self._lock:
+            self.caminho.parent.mkdir(parents=True, exist_ok=True)
+            tmp = self.caminho.with_suffix(".tmp")
+            tmp.write_text(json.dumps(self.dados, ensure_ascii=False, indent=2), encoding="utf-8")
+            tmp.replace(self.caminho)
