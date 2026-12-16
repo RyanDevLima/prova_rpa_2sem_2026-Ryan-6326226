@@ -1,20 +1,25 @@
 import csv
+import logging
 import queue
 import threading
 import time
+from pathlib import Path
+from typing import Any
 
 import requests
 
+from modules.estado import Estado
+
 
 def lancar_faturas(
-    raiz,
+    raiz: Path,
     base_url: str,
     token: str,
     timeout: float,
     max_retries: int,
-    estado,
-    logger,
-) -> list[dict]:
+    estado: Estado,
+    logger: logging.Logger,
+) -> list[dict[str, str | int]]:
     import pandas as pd
 
     arquivo = raiz / "robo" / "saida" / "relatorio_faturas.xlsx"
@@ -22,12 +27,14 @@ def lancar_faturas(
         mensagem = "Relatorio de faturas nao encontrado"
         logger.error(mensagem)
         raise FileNotFoundError(mensagem)
-    faturas = pd.read_excel(arquivo, sheet_name="faturas").to_dict("records")
-    filas: queue.Queue = queue.Queue()
-    resultados: dict[str, dict] = {}
+    faturas: list[dict[str, Any]] = pd.read_excel(
+        arquivo, sheet_name="faturas"
+    ).to_dict("records")
+    filas: queue.Queue[dict[str, Any] | None] = queue.Queue()
+    resultados: dict[str, dict[str, str | int]] = {}
     trava = threading.Lock()
 
-    def enviar(fatura: dict) -> dict:
+    def enviar(fatura: dict[str, Any]) -> dict[str, str | int]:
         numero = str(fatura["numero"])
         if estado.ja_concluido("erp", numero):
             salvo = estado.obter("erp", numero)

@@ -1,4 +1,5 @@
 import csv
+import logging
 import smtplib
 from email.message import EmailMessage
 from pathlib import Path
@@ -27,7 +28,7 @@ def enviar_email(
     usa_tls: bool,
     usuario: str,
     senha: str,
-    logger,
+    logger: logging.Logger,
 ) -> bool:
     saida = raiz / "robo" / "saida"
     lote = _contar_csv(saida / "lote_resultado.csv", "status")

@@ -1,7 +1,9 @@
 import csv
+import logging
 import time
 from decimal import Decimal
 from pathlib import Path
+from typing import Any
 
 import pyautogui
 from PIL import ImageGrab
@@ -9,7 +11,7 @@ from PIL import ImageGrab
 from modules.estado import Estado
 
 
-def _localizar_janela(raiz, titulo: str):
+def _localizar_janela(raiz: Any, titulo: str) -> Any | None:
     pilha = list(raiz.query_tree().children)
     while pilha:
         janela = pilha.pop(0)
@@ -20,7 +22,11 @@ def _localizar_janela(raiz, titulo: str):
     return None
 
 
-def lancar_desktop(raiz: Path, estado: Estado, logger) -> tuple[int, int]:
+def lancar_desktop(
+    raiz: Path,
+    estado: Estado,
+    logger: logging.Logger,
+) -> tuple[int, int]:
     pyautogui.FAILSAFE = True
     pyautogui.PAUSE = 0.15
     evidencias = raiz / "robo" / "saida" / "evidencias"

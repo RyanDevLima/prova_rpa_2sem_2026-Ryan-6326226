@@ -1,4 +1,5 @@
 import asyncio
+import logging
 import re
 from datetime import datetime
 from pathlib import Path
@@ -66,8 +67,8 @@ def gerar_relatorio(
     base_url: str,
     timeout: float,
     limite_alcada: float,
-    logger,
-) -> tuple[list[dict], list[dict], list[dict]]:
+    logger: logging.Logger,
+) -> tuple[list[dict[str, object]], list[dict[str, str]], list[dict[str, str]]]:
     inicio = perf_counter()
     cotacoes_moeda = asyncio.run(cotacoes(base_url, timeout))
     duracao_cotacoes = perf_counter() - inicio

@@ -1,4 +1,5 @@
 import csv
+import logging
 import re
 import time
 import urllib.robotparser
@@ -15,7 +16,12 @@ def _preco(texto: str) -> str:
     return f"{float(limpo):.2f}"
 
 
-def raspar_catalogo(base_url: str, ra: str, timeout: float, logger) -> list[dict[str, str]]:
+def raspar_catalogo(
+    base_url: str,
+    ra: str,
+    timeout: float,
+    logger: logging.Logger,
+) -> list[dict[str, str]]:
     parser = urllib.robotparser.RobotFileParser()
     parser.set_url(urljoin(base_url, "/robots.txt"))
     parser.read()

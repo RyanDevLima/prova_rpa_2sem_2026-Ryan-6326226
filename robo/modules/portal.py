@@ -1,10 +1,14 @@
 import csv
+import logging
 import re
+from pathlib import Path
 
 from selenium import webdriver
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.support.ui import Select, WebDriverWait
+
+from modules.estado import Estado
 
 
 CENTROS = {
@@ -27,10 +31,10 @@ def executar_portal(
     senha: str,
     ra: str,
     limite_alcada: float,
-    raiz,
-    estado,
-    logger,
-) -> tuple[list[dict], list[dict], bool]:
+    raiz: Path,
+    estado: Estado,
+    logger: logging.Logger,
+) -> tuple[list[dict[str, str]], list[dict[str, str]], bool]:
     options = webdriver.ChromeOptions()
     options.add_argument("--headless=new")
     options.add_argument("--disable-gpu")

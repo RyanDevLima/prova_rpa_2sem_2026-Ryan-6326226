@@ -1,4 +1,6 @@
 import csv
+import logging
+import math
 import re
 from datetime import datetime
 from pathlib import Path
@@ -17,9 +19,10 @@ def normalizar_valor(texto: object) -> float | None:
     if "," in limpo:
         limpo = limpo.replace(".", "").replace(",", ".")
     try:
-        return float(limpo)
+        valor = float(limpo)
     except (TypeError, ValueError):
         return None
+    return valor if math.isfinite(valor) else None
 
 
 def validar_cnpj(cnpj: object) -> bool:
@@ -80,9 +83,10 @@ def processar_lotes(
     raiz: Path,
     limite_alcada: float,
     limite_marketing: float,
-    logger,
+    logger: logging.Logger,
 ) -> tuple[list[dict[str, str]], bool]:
-    lotes = sorted((raiz / "dados" / "lotes").glob("lote_*.csv"))
+    diretorio_lotes = raiz / "dados" / "lotes"
+    lotes = sorted(diretorio_lotes.glob("lote_*.csv"))
     cadastro = pd.read_excel(raiz / "dados" / "fornecedores.xlsx")
     mapa: dict[str, str] = {}
     for _, linha in cadastro.iterrows():
@@ -93,9 +97,11 @@ def processar_lotes(
     houve_falha = False
     saida = raiz / "robo" / "saida"
     saida.mkdir(parents=True, exist_ok=True)
-    if not lotes:
-        logger.error("Nenhum arquivo de lote foi encontrado")
-        houve_falha = True
+    nomes_lotes = {caminho.name for caminho in lotes}
+    for nome_esperado in ("lote_01.csv", "lote_02.csv", "lote_03.csv"):
+        if nome_esperado not in nomes_lotes:
+            logger.error("Arquivo de lote ausente: %s", nome_esperado)
+            houve_falha = True
     for caminho in lotes:
         interrompido = False
         try:
@@ -120,7 +126,7 @@ def processar_lotes(
                     if status == "REJEITADO_CADASTRO":
                         logger.warning("Lote %s: CNPJ rejeitado no pagamento %s", caminho.stem, id_pagamento)
                         cnpj_saida = cnpj_original
-                        valor_saida = f"{valor:.2f}" if valor is not None else ""
+                        valor_saida = valor_original
                         vencimento_saida = normalizar_data(vencimento_original) or ""
                     elif status == "AUDITORIA":
                         logger.warning("Lote %s: pagamento %s enviado para auditoria", caminho.stem, id_pagamento)
